@@ -1,0 +1,33 @@
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    HOST=0.0.0.0 \
+    PORT=7860 \
+    BROWSER_HEADLESS=true \
+    BROWSER_ARGS=--no-sandbox,--disable-dev-shm-usage
+
+WORKDIR /app
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY . .
+
+RUN mkdir -p /app/reports && chmod -R 777 /app/reports
+
+RUN useradd -m -u 1000 user && chown -R user:user /app && chmod -R 755 /ms-playwright
+USER user
+ENV HOME=/home/user
+
+EXPOSE 7860
+
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT} --workers 1 --threads 4 --timeout 0 --graceful-timeout 30 wsgi:app"]
