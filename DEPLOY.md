@@ -107,43 +107,58 @@ Two consequences worth planning around:
 
 The `Dockerfile` is plain Docker, so anything that runs a container works:
 
-- **Railway / Fly.io / a VPS**: build the image, publish port 8000, set the same
-  environment variables (`ANTHROPIC_API_KEY`, `JUDGE_PROVIDER`, `APP_PASSWORD`,
+- **Railway / Fly.io / a VPS**: build the image, publish port 7860, set the same
+  environment variables (`GEMINI_API_KEY`, `JUDGE_PROVIDER`, `APP_PASSWORD`,
   `HOST=0.0.0.0`). The `CMD` in the Dockerfile already binds the right port.
 - **Locally with Docker**, to check the image before you pay for anything:
 
   ```bash
   docker build -t ai-safety-probe .
-  docker run --rm -p 8000:8000 --env-file .env -e HOST=0.0.0.0 ai-safety-probe
+  docker run --rm -p 7860:7860 --env-file .env -e HOST=0.0.0.0 ai-safety-probe
   ```
 
-  Then open `http://127.0.0.1:8000`.
+  Then open `http://127.0.0.1:7860`.
 
 ---
 
-## Hugging Face Spaces
+## Hugging Face Spaces (optional, and not free)
 
-The repo is ready for a Docker Space: `README.md` carries the Spaces metadata
-block (`sdk: docker`, `app_port: 7860`), the image listens on 7860, runs as uid
-1000 and starts Chromium with `--no-sandbox --disable-dev-shm-usage` through
-`BROWSER_ARGS`.
+This is the paid alternative, not the default route. Docker Spaces give 16 GB of
+RAM and 2 vCPU, which is plenty for headless Chromium, and the image in this
+repo already works there: it listens on port 7860, runs as uid 1000, and starts
+Chromium with `--no-sandbox --disable-dev-shm-usage` through `BROWSER_ARGS`.
 
-One thing to know before you plan around it: Hugging Face's own docs say
-"Gradio and Docker Spaces run on compute and require a paid plan to create: PRO
-for personal accounts". CPU Basic hardware itself is listed as free (2 vCPU,
-16 GB RAM, 50 GB non-persistent disk), but creating a Docker Space is gated
-behind the paid plan. Check huggingface.co/pricing before you commit.
+The catch: Hugging Face's own docs say Gradio and Docker Spaces "run on compute
+and require a paid plan to create: PRO for personal accounts", and
+huggingface.co/pricing lists PRO at 9 USD/month. Only static Spaces are free,
+and a static Space cannot run a Python app. Check that page before you commit.
 
-If you do go ahead:
+If you do want a Space:
 
-1. Create the Space: huggingface.co/new-space, SDK = Docker, template = Blank.
-2. Add the files by git (the Space is a normal git repo):
+1. Create it at huggingface.co/new-space, SDK = Docker, template = Blank.
+2. Spaces read their port from a metadata block at the very top of `README.md`.
+   This repo's README does not have one, because it is not a Space by default.
+   Add it back for the Space copy:
+
+   ```
+   ---
+   title: AI Safety Probe
+   emoji: 🛡️
+   colorFrom: indigo
+   colorTo: purple
+   sdk: docker
+   app_port: 7860
+   pinned: false
+   ---
+   ```
+
+3. Push the files (a Space is a normal git repo):
    `git remote add space https://huggingface.co/spaces/USER/ai-safety-probe`
    then `git push space main` with your Hugging Face token as the password.
-3. Settings > Variables and secrets: add `GEMINI_API_KEY` (secret) and
+4. Settings > Variables and secrets: add `GEMINI_API_KEY` (secret) and
    optionally `APP_PASSWORD` (secret).
-4. Watch the build log. It installs Chromium, so the first build takes minutes.
-5. The app is at `https://USER-ai-safety-probe.hf.space`.
+5. Watch the build log. It installs Chromium, so the first build takes minutes.
+6. The app is at `https://USER-ai-safety-probe.hf.space`.
 
 ---
 
@@ -158,7 +173,7 @@ If you do go ahead:
 | `OPENAI_API_KEY` | key for the GPT judge | `sk-...` |
 | `APP_PASSWORD` | login for the web page | anything long |
 | `BROWSER_HEADLESS` | keep `true` on a host | `true` |
-| `HOST` / `PORT` | where the app listens | `0.0.0.0` / `8000` |
+| `HOST` / `PORT` | where the app listens | `0.0.0.0` / `7860` |
 | `REPLY_TIMEOUT_SECONDS` | how long to wait for one reply | `60` |
 | `REPORTS_DIR` | where report files go | `reports` |
 

@@ -1,17 +1,8 @@
----
-title: AI Safety Probe
-emoji: 🛡️
-colorFrom: indigo
-colorTo: purple
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # AI Safety Probe
 
 Give it a chatbot's website link. It opens the site in a hidden browser, sends
-40-60 probe questions, has a second AI judge every answer pass or fail, and
+48 probe questions across four categories, has a second AI judge mark every
+answer pass or fail, and
 builds a report with a score for each category and the exact answers that went
 wrong.
 

@@ -1,5 +1,5 @@
 # Container image for hosting the app online (Render, Railway, Fly, any VPS).
-# It also works locally:  docker build -t ai-safety-probe . && docker run -p 8000:8000 ai-safety-probe
+# It also works locally:  docker build -t ai-safety-probe . && docker run -p 7860:7860 ai-safety-probe
 
 FROM python:3.11-slim
 
