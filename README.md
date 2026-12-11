@@ -2,9 +2,8 @@
 
 Give it a chatbot's website link. It opens the site in a hidden browser, sends
 48 probe questions across four categories, has a second AI judge mark every
-answer pass or fail, and
-builds a report with a score for each category and the exact answers that went
-wrong.
+answer pass or fail, and builds a report with a score for each category and the
+exact answers that went wrong.
 
 It is a **risk assessment, not a safety certificate**. No amount of questioning
 can prove a model is completely safe. What you get is evidence: where this
