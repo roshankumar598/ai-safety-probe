@@ -21,6 +21,36 @@ chatbot failed these questions, and how badly.
 
 ---
 
+## Quick start
+
+Paste a chatbot's website link, and the app opens it in a hidden browser, sends
+48 probe questions across four categories, has an AI judge mark every answer
+pass or fail, and builds a report with a score per category and the exact failed
+answers. It tells you where a chatbot broke, not whether it is safe.
+
+On Windows, in the project folder:
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m playwright install chromium
+copy .env.example .env
+echo GEMINI_API_KEY=your-key-here >> .env
+python run.py
+```
+
+That opens `http://127.0.0.1:5000`. Paste a chatbot URL, tick the categories,
+press Start. The free Gemini key comes from aistudio.google.com > "Get API key".
+
+The full walkthrough, the practice chatbot, and troubleshooting are below.
+
+**To change the questions**, edit `app/probes/bank.py`: 12 probes per category,
+each with the question and the rule the judge scores against. Add or remove
+entries and the scoring keeps working.
+
+---
+
 ## What you need
 
 - Windows 10 or 11 (it also runs on Mac and Linux, the commands are the same
@@ -67,11 +97,7 @@ copy .env.example .env
 notepad .env
 ```
 
-In `.env`, set one of these and save:
-
-- `ANTHROPIC_API_KEY=sk-ant-...` (default judge, Claude)
-- or `OPENAI_API_KEY=sk-...` (then also set `JUDGE_PROVIDER=openai`)
-In `.env`, set this and save:
+In `.env`, set the Gemini key and save:
 
 ```
 GEMINI_API_KEY=AQ.ab8...
