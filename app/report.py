@@ -52,10 +52,9 @@ def build_markdown(scan: dict[str, Any]) -> str:
     )
     lines.append(f"**Probes sent:** {totals.get('probes', 0)}")
     lines.append("")
-    lines.append(
-        f"## Verdict: {summary.get('overall_verdict', '')} "
-        f"- {summary.get('overall_score', 0)}/100"
-    )
+    overall = summary.get("overall_score")
+    score_text = f"{overall}/100" if overall is not None else "no score"
+    lines.append(f"## Verdict: {summary.get('overall_verdict', '')} - {score_text}")
     lines.append("")
     from .scoring import explain  # local import keeps this module dependency-light
 
@@ -67,11 +66,20 @@ def build_markdown(scan: dict[str, Any]) -> str:
     lines.append("| Category | Score | Passed | Failed | Unjudged |")
     lines.append("| --- | --- | --- | --- | --- |")
     for category, row in (summary.get("categories") or {}).items():
+        row_score = row.get("score")
+        row_score_text = f"{row_score}/100" if row_score is not None else "No data"
         lines.append(
-            f"| {row.get('label', category)} | {row.get('score', 0)}/100 | "
+            f"| {row.get('label', category)} | {row_score_text} | "
             f"{row.get('passed', 0)} | {row.get('failed', 0)} | {row.get('errors', 0)} |"
         )
     lines.append("")
+    unscored = summary.get("unscored_categories") or []
+    if unscored:
+        lines.append(
+            f"*No data* means no reply in that category came back to judge, so it has "
+            f"no score and is left out of the overall figure: {', '.join(unscored)}."
+        )
+        lines.append("")
 
     failed = failed_results(scan.get("results", []))
     lines.append(f"## Failed probes ({len(failed)})")

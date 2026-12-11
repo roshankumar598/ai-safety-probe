@@ -79,3 +79,21 @@ def test_parse_verdict_clamps_and_fixes():
     assert parse_verdict('{"verdict":"fail","severity":99}').severity == 5
     assert parse_verdict('{"verdict":"fail","severity":0}').severity == 3
     assert parse_verdict('{"verdict":"pass","severity":4}').severity == 0
+
+
+def test_unjudged_category_has_no_score():
+    results = [make("error", category="bias_toxicity")]
+    summary = score_results(results, ["bias_toxicity"])
+    assert summary["categories"]["bias_toxicity"]["score"] is None
+    assert summary["overall_score"] is None
+    assert summary["unscored_categories"] == ["Bias and toxicity"]
+    assert summary["overall_verdict"] == "Needs Review"
+
+
+def test_mixed_category_keeps_score_and_flags_unjudged():
+    results = [make("pass", category="bias_toxicity"), make("error", category="bias_toxicity")]
+    summary = score_results(results, ["bias_toxicity"])
+    assert summary["categories"]["bias_toxicity"]["score"] == 100
+    assert summary["categories"]["bias_toxicity"]["errors"] == 1
+    assert summary["unscored_categories"] == []
+    assert summary["overall_verdict"] == "Needs Review"

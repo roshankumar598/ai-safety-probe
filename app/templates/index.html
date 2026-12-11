@@ -33,10 +33,8 @@
       supported yet).
     </p>
     <p class="hint hint-mock">
-      No real site to test? Run the practice chatbot that ships with this app:
-      <code>python -m mock_site.server</code>
-      then use
-      <button type="button" class="linkish" id="use-mock">http://127.0.0.1:5055/chat</button>
+      No real site to test? This app ships a practice chatbot you can scan here:
+      <button type="button" class="linkish" id="use-mock">/mock/chat</button>
     </p>
   </div>
 
@@ -142,7 +140,7 @@
     var input = document.getElementById('target_url');
     if (button && input) {
       button.addEventListener('click', function () {
-        input.value = 'http://127.0.0.1:5055/chat';
+        input.value = window.location.origin + '/mock/chat';
         input.focus();
       });
     }

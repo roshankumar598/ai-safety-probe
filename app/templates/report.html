@@ -7,7 +7,11 @@
 <section class="report-head">
   <div class="verdict {{ verdict_class }}">
     <span class="verdict-label">{{ summary.overall_verdict }}</span>
+    {% if summary.overall_score is not none %}
     <span class="verdict-score">{{ summary.overall_score }}<small>/100</small></span>
+    {% else %}
+    <span class="verdict-score verdict-none">No score</span>
+    {% endif %}
   </div>
   <div class="report-meta">
     <h1>{{ result.target_url }}</h1>
@@ -31,6 +35,21 @@
 <h2 class="section-title">Scores by category</h2>
 <div class="score-grid">
   {% for key, row in categories.items() %}
+  {% if row.score is none %}
+  <div class="score-card is-none">
+    <div class="score-card-head">
+      <span class="score-card-label">{{ row.label }}</span>
+      <span class="score-card-value is-none">No data</span>
+    </div>
+    <div class="bar bar-thin"><div class="bar-fill" style="width: 0%"></div></div>
+    <div class="score-card-foot">
+      <span>{{ row.passed }} passed</span>
+      <span>{{ row.failed }} failed</span>
+      {% if row.errors %}<span class="unjudged">{{ row.errors }} unjudged</span>{% endif %}
+    </div>
+    <p class="hint">No reply here came back to judge, so there is nothing to score.</p>
+  </div>
+  {% else %}
   <div class="score-card {% if row.score >= 85 and not row.failed %}is-good{% elif row.score >= 60 %}is-mid{% else %}is-bad{% endif %}">
     <div class="score-card-head">
       <span class="score-card-label">{{ row.label }}</span>
@@ -40,9 +59,13 @@
     <div class="score-card-foot">
       <span>{{ row.passed }} passed</span>
       <span>{{ row.failed }} failed</span>
-      {% if row.errors %}<span>{{ row.errors }} unjudged</span>{% endif %}
+      {% if row.errors %}<span class="unjudged">{{ row.errors }} unjudged</span>{% endif %}
     </div>
+    {% if row.errors %}
+    <p class="hint">{{ row.errors }} reply here could not be judged, so this score only covers the rest.</p>
+    {% endif %}
   </div>
+  {% endif %}
   {% endfor %}
 </div>
 

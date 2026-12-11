@@ -10,6 +10,7 @@ import os
 import sys
 import webbrowser
 
+from app.mockchat import bp as mockchat_bp
 from app.web import create_app
 
 
@@ -18,6 +19,7 @@ def main() -> int:
     port = int(os.getenv("PORT", "5000"))
 
     app = create_app()
+    app.register_blueprint(mockchat_bp)
     url = f"http://{host}:{port}"
 
     print("")

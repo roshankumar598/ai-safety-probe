@@ -372,6 +372,11 @@ code {
 .score-card.is-good { border-top: 3px solid var(--good); }
 .score-card.is-mid { border-top: 3px solid var(--mid); }
 .score-card.is-bad { border-top: 3px solid var(--bad); }
+.score-card.is-none { border-top: 3px solid var(--line); }
+.score-card.is-none .bar-fill { background: transparent; }
+.score-card-value.is-none { font-size: 0.95rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+.score-card-foot .unjudged { color: var(--mid); font-weight: 600; }
+.verdict-score.verdict-none { font-size: 1.3rem; }
 
 .score-card-head {
   display: flex;
