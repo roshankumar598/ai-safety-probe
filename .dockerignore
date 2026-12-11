@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+reports/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+tests/
+Dockerfile
+render.yaml
+*.md
+!README.md

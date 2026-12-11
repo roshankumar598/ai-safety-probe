@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sign in - AI Safety Probe{% endblock %}
+
+{% block content %}
+<section class="hero hero-small">
+  <h1>Sign in</h1>
+  <p class="lede">This copy of the app is protected with a password.</p>
+</section>
+
+<form class="card form" method="post" action="{{ url_for('login') }}">
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  <div class="field">
+    <label class="label" for="password">Password</label>
+    <input class="input" id="password" name="password" type="password" autofocus required>
+    <p class="hint">It is the APP_PASSWORD value set on the server.</p>
+  </div>
+  <div class="actions">
+    <button class="button" type="submit">Open the app</button>
+  </div>
+</form>
+{% endblock %}

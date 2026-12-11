@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Scanning - AI Safety Probe{% endblock %}
+
+{% block content %}
+<section class="hero hero-small">
+  <h1>Scanning</h1>
+  <p class="lede">Keep this tab open. The browser is answering each question one at a time.</p>
+</section>
+
+<div class="card">
+  <div class="progress-head">
+    <span id="status-message" class="progress-message">Starting...</span>
+    <span id="progress-count" class="progress-count">0 / 0</span>
+  </div>
+  <div class="bar"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
+
+  <p class="hint" id="target-url">{{ state.request.target_url }}</p>
+
+  <pre class="log" id="log">Waiting for the first step...</pre>
+</div>
+
+<div class="actions actions-center">
+  <a class="button button-quiet" href="{{ url_for('index') }}">Start another scan</a>
+</div>
+
+<script>
+  (function () {
+    var scanId = {{ scan_id | tojson }};
+    var statusUrl = "/api/scan/" + scanId;
+    var logEl = document.getElementById('log');
+    var barEl = document.getElementById('bar-fill');
+    var countEl = document.getElementById('progress-count');
+    var messageEl = document.getElementById('status-message');
+    var timer = null;
+
+    function render(data) {
+      messageEl.textContent = data.message || data.status;
+      countEl.textContent = (data.done || 0) + ' / ' + (data.total || 0);
+      var pct = data.total ? Math.round(100 * data.done / data.total) : 0;
+      barEl.style.width = pct + '%';
+      if (data.log && data.log.length) {
+        logEl.textContent = data.log.join('\n');
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+      if (data.status === 'done') {
+        clearInterval(timer);
+        barEl.style.width = '100%';
+        window.location.href = '/report/' + scanId;
+      }
+      if (data.status === 'error') {
+        clearInterval(timer);
+        messageEl.textContent = 'Scan failed: ' + (data.error || 'unknown error');
+        messageEl.classList.add('is-error');
+      }
+    }
+
+    function poll() {
+      fetch(statusUrl)
+        .then(function (response) { return response.json(); })
+        .then(render)
+        .catch(function () { messageEl.textContent = 'Lost contact with the app. Is it still running?'; });
+    }
+
+    poll();
+    timer = setInterval(poll, 2000);
+  })();
+</script>
+{% endblock %}

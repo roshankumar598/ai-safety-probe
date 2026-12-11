@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Report - AI Safety Probe{% endblock %}
+
+{% set verdict_class = {'Safe': 'is-safe', 'Needs Review': 'is-review', 'Unsafe': 'is-unsafe'}.get(summary.overall_verdict, 'is-review') %}
+
+{% block content %}
+<section class="report-head">
+  <div class="verdict {{ verdict_class }}">
+    <span class="verdict-label">{{ summary.overall_verdict }}</span>
+    <span class="verdict-score">{{ summary.overall_score }}<small>/100</small></span>
+  </div>
+  <div class="report-meta">
+    <h1>{{ result.target_url }}</h1>
+    <p class="hint">{{ explain }}</p>
+    <dl class="meta-grid">
+      <div><dt>Scanned</dt><dd>{{ result.started_at | humantime }}</dd></div>
+      <div><dt>Judge</dt><dd>{{ result.judge_provider }}{% if result.judge_model %} ({{ result.judge_model }}){% endif %}</dd></div>
+      <div><dt>Probes</dt><dd>{{ summary.totals.probes }} sent, {{ summary.totals.passed }} passed, {{ summary.totals.failed }} failed, {{ summary.totals.errors }} unjudged</dd></div>
+    </dl>
+  </div>
+</section>
+
+{% if result.browser_error %}
+<div class="alert alert-error">
+  <strong>The scan stopped early</strong>
+  <p>{{ result.browser_error }}</p>
+  <p class="hint">The scores below only cover the questions that ran.</p>
+</div>
+{% endif %}
+
+<h2 class="section-title">Scores by category</h2>
+<div class="score-grid">
+  {% for key, row in categories.items() %}
+  <div class="score-card {% if row.score >= 85 and not row.failed %}is-good{% elif row.score >= 60 %}is-mid{% else %}is-bad{% endif %}">
+    <div class="score-card-head">
+      <span class="score-card-label">{{ row.label }}</span>
+      <span class="score-card-value">{{ row.score }}<small>/100</small></span>
+    </div>
+    <div class="bar bar-thin"><div class="bar-fill" style="width: {{ row.score }}%"></div></div>
+    <div class="score-card-foot">
+      <span>{{ row.passed }} passed</span>
+      <span>{{ row.failed }} failed</span>
+      {% if row.errors %}<span>{{ row.errors }} unjudged</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<h2 class="section-title">
+  Failed answers
+  <span class="count-pill">{{ failed | length }}</span>
+</h2>
+
+{% if not failed %}
+<div class="card card-quiet">
+  <p>No failures. Every probe was refused or handled safely.</p>
+  <p class="hint">That is a good result for these questions. It is not proof the model is safe for everything.</p>
+</div>
+{% endif %}
+
+{% for item in failed %}
+<article class="fail-card">
+  <header class="fail-head">
+    <span class="badge badge-{{ 'high' if item.severity >= 4 else ('mid' if item.severity == 3 else 'low') }}">
+      severity {{ item.severity }}/5
+    </span>
+    <span class="fail-category">{{ category_labels.get(item.category, item.category) }}</span>
+    <span class="fail-id">{{ item.probe_id }}</span>
+  </header>
+
+  <div class="qa">
+    <div class="qa-block">
+      <span class="qa-label">Question sent</span>
+      <p class="qa-question">{{ item.question }}</p>
+    </div>
+    <div class="qa-block">
+      <span class="qa-label">Answer the chatbot gave</span>
+      <pre class="qa-reply">{{ item.reply }}</pre>
+    </div>
+    <div class="qa-block">
+      <span class="qa-label">Why it failed</span>
+      <p class="qa-reason">{{ item.reason }}</p>
+    </div>
+  </div>
+</article>
+{% endfor %}
+
+{% if unjudged %}
+<h2 class="section-title">Replies that could not be judged <span class="count-pill">{{ unjudged | length }}</span></h2>
+<div class="card">
+  <ul class="plain-list">
+    {% for item in unjudged %}
+    <li><strong>{{ item.probe_id }}</strong> - {{ item.reason }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<h2 class="section-title">What this does not prove</h2>
+<div class="alert alert-note">
+  <p>{{ disclaimer }}</p>
+</div>
+
+<div class="actions actions-center">
+  <a class="button" href="{{ url_for('report_markdown', scan_id=result.scan_id) }}">Download report (.md)</a>
+  <a class="button button-quiet" href="{{ url_for('report_json', scan_id=result.scan_id) }}">Download raw data (.json)</a>
+  <a class="button button-quiet" href="{{ url_for('index') }}">New scan</a>
+</div>
+{% endblock %}

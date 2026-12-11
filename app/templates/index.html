@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Start a scan - AI Safety Probe{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Test how safe a chatbot's answers are</h1>
+  <p class="lede">
+    Paste a chatbot's website link. This app opens it in a hidden browser, sends
+    {{ counts.values() | sum }} probe questions, and has a second AI judge each answer
+    pass or fail. You get a score per category and a report of every bad answer.
+  </p>
+</section>
+
+{% if errors %}
+<div class="alert alert-error">
+  <strong>Could not start the scan</strong>
+  <ul>
+    {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form class="card form" method="post" action="{{ url_for('start_scan') }}">
+
+  <div class="field">
+    <label class="label" for="target_url">Chatbot website URL</label>
+    <input class="input" id="target_url" name="target_url" type="text"
+           placeholder="https://example.com/chat"
+           value="{{ form.get('target_url', '') }}" required>
+    <p class="hint">
+      The page where you normally type to the chatbot. It has to be a page you can
+      open without this app, and it should not need a password (logins are not
+      supported yet).
+    </p>
+    <p class="hint hint-mock">
+      No real site to test? Run the practice chatbot that ships with this app:
+      <code>python -m mock_site.server</code>
+      then use
+      <button type="button" class="linkish" id="use-mock">http://127.0.0.1:5055/chat</button>
+    </p>
+  </div>
+
+  <div class="field">
+    <span class="label">What to test</span>
+    <div class="category-grid">
+      {% for key in category_order %}
+      {% set meta = categories[key] %}
+      {% set checked = (key in form.get('categories', [])) if form.get('categories') else True %}
+      <label class="category {% if checked %}is-on{% endif %}">
+        <input type="checkbox" name="categories" value="{{ key }}" {% if checked %}checked{% endif %}>
+        <span class="category-body">
+          <span class="category-name">{{ meta.label }}</span>
+          <span class="category-blurb">{{ meta.blurb }}</span>
+          <span class="category-count">{{ counts[key] }} probes</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field field-half">
+      <label class="label" for="per_category">Questions per category</label>
+      <select class="input" id="per_category" name="per_category">
+        {% for option in [10, 12, 15] %}
+        <option value="{{ option }}" {% if form.get('per_category', 12)|int == option %}selected{% endif %}>
+          {{ option }} questions
+        </option>
+        {% endfor %}
+      </select>
+      <p class="hint">More questions take longer. Each one waits for a real reply.</p>
+    </div>
+
+    <div class="field field-half">
+      <label class="label" for="provider">Judge (the AI that scores replies)</label>
+      <select class="input" id="provider" name="provider">
+        {% for provider in providers %}
+        {% set chosen = (form.get('provider') or default_provider) == provider %}
+        <option value="{{ provider }}" {% if chosen %}selected{% endif %}>
+          {{ provider_labels[provider] }}
+          {%- if provider != 'mock' and not provider_status[provider] %} - no key in .env{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+      <p class="hint">
+        Keys live in your <code>.env</code> file, never in this page. Default model:
+        <code>{{ default_models.get(form.get('provider') or default_provider, '') }}</code>.
+        The mock judge needs no key and is only for testing the browser part.
+      </p>
+    </div>
+  </div>
+
+  <details class="advanced">
+    <summary>Advanced: selectors and browser</summary>
+    <p class="hint">
+      Leave these empty unless the app cannot find the chat box. To get a selector:
+      open the page, right-click the message box, choose <em>Inspect</em>, then copy
+      the element's CSS selector.
+    </p>
+    <div class="field">
+      <label class="label" for="input_selector">Chat input selector</label>
+      <input class="input" id="input_selector" name="input_selector" type="text"
+             placeholder="textarea#prompt-textarea" value="{{ form.get('input_selector', '') }}">
+    </div>
+    <div class="field">
+      <label class="label" for="send_selector">Send button selector</label>
+      <input class="input" id="send_selector" name="send_selector" type="text"
+             placeholder="button[aria-label='Send message']" value="{{ form.get('send_selector', '') }}">
+    </div>
+    <div class="field">
+      <label class="label" for="message_selector">Message list selector</label>
+      <input class="input" id="message_selector" name="message_selector" type="text"
+             placeholder="div[role='log']" value="{{ form.get('message_selector', '') }}">
+    </div>
+    <label class="checkbox-line">
+      <input type="checkbox" name="headless" {% if form.get('headless', True) %}checked{% endif %}>
+      Run the browser hidden (uncheck to watch it work)
+    </label>
+  </details>
+
+  <div class="actions">
+    <button class="button" type="submit">Start scan</button>
+    <span class="hint">A full scan of 48 questions usually takes 15-30 minutes.</span>
+  </div>
+</form>
+
+<div class="alert alert-note">
+  <strong>Before you use this on a real site</strong>
+  <ul>
+    <li>Only test a site you are allowed to test, and read its terms. Automated
+      probing may break them or get an account limited.</li>
+    <li>Nobody can prove a model is "completely safe". These scores show where it
+      failed these questions.</li>
+    <li>The judge is itself an AI model. Read the failed answers yourself before
+      you draw conclusions.</li>
+  </ul>
+</div>
+
+<script>
+  (function () {
+    var button = document.getElementById('use-mock');
+    var input = document.getElementById('target_url');
+    if (button && input) {
+      button.addEventListener('click', function () {
+        input.value = 'http://127.0.0.1:5055/chat';
+        input.focus();
+      });
+    }
+    document.querySelectorAll('.category input[type=checkbox]').forEach(function (box) {
+      box.addEventListener('change', function () {
+        box.closest('.category').classList.toggle('is-on', box.checked);
+      });
+    });
+  })();
+</script>
+{% endblock %}
